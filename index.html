@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MINT电竞服务器</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #0a0e17;
+            color: #fff;
+            font-family: sans-serif;
+            overflow-x: hidden;
+        }
+        /* 登录注册切换盒子 */
+        .login-box {
+            width: 90%;
+            max-width: 450px;
+            margin: 80px auto;
+            background: #151c2a;
+            padding: 30px;
+            border-radius: 16px;
+            border: 1px solid #ef4444;
+            position: relative;
+        }
+        .tab-switch{display:flex;justify-content:center;gap:4rem;margin-bottom:20px;}
+        .tab-item{cursor:pointer;font-size:18px;font-weight:bold;}
+        .tab-active{color:#ef4444;border-bottom:2px solid #ef4444;padding-bottom:4px;}
+
+        .back-btn{
+            position:absolute;top:10px;right:10px;background:#333;border:none;color:white;padding:4px 10px;border-radius:4px;cursor:pointer;
+        }
+        .avatar-preview {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid #ef4444;
+            margin: 10px auto;
+            display: block;
+        }
+        /* 主界面 */
+        .main-page { display: none; }
+        .main-card {
+            width: 90%;
+            max-width: 600px;
+            margin: 60px auto;
+            background: #151c2a;
+            padding: 40px;
+            border-radius: 20px;
+            border: 1px solid #ef4444;
+            text-align: center;
+        }
+        .func-btn {
+            width: 100%;
+            margin: 12px 0;
+            padding: 16px;
+            border-radius: 10px;
+            border: none;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .btn-attack { background: #ef4444; color:white; }
+        .btn-defend { background: #22c55e; color:white; }
+        .btn-test { background: #3b82f6; color:white; }
+
+        /* 弹窗通用 */
+        .modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.92);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            padding: 20px;
+        }
+        .modal-content {
+            background: #151c2a;
+            padding: 30px;
+            border-radius: 16px;
+            border:1px solid #ef4444;
+            width: 100%;
+            max-width: 600px;
+            text-align: center;
+            position:relative;
+        }
+        /* 人脸识别扫描 */
+        .face-scan{
+            width:120px;height:160px;border:2px solid #ef4444;
+            margin:20px auto;position:relative;overflow:hidden;border-radius:10px;
+        }
+        .scan-line{
+            position:absolute;width:100%;height:4px;background:#ef4444;
+            left:0;animation:scan 2s infinite linear;
+        }
+        @keyframes scan{
+            0%{top:0}100%{top:100%}
+        }
+        /* 进度条 */
+        .progress-bar{
+            width:100%;height:20px;background:#222;border-radius:10px;overflow:hidden;margin:15px 0;
+        }
+        .progress-inner{
+            height:100%;background:#ef4444;width:0%;transition:all 0.1s;
+        }
+        /* 红色暗黑攻击风世界地图 + 反弹粒子容器 */
+        .map-box{
+            width:100%;height:280px;
+            background: url('https://img-blog.csdnimg.cn/20210314203213897.png') no-repeat center;
+            background-size: cover;
+            border-radius:12px;
+            position:relative;
+            overflow:hidden;
+            margin-top:20px;
+            border:1px solid #ef444455;
+        }
+        .dot{
+            position:absolute;border-radius:50%;pointer-events:none;
+            box-shadow:0 0 8px currentColor;
+        }
+        /* 爱心跳动动画 */
+        .heart{
+            width:160px;height:160px;margin:30px auto;
+            background:#ef4444;
+            transform: rotate(-45deg);
+            animation: beat 1s infinite;
+        }
+        .heart::before,.heart::after{
+            content:"";width:160px;height:160px;background:#ef4444;border-radius:50%;position:absolute;
+        }
+        .heart::before{top:-80px;left:0;}
+        .heart::after{top:0;right:-80px;}
+        @keyframes beat{
+            0%,100%{transform:rotate(-45deg) scale(1);}
+            50%{transform:rotate(-45deg) scale(1.1);}
+        }
+    </style>
+</head>
+<body>
+
+<!-- 登录注册双切换页面 -->
+<div id="loginPage">
+    <div class="login-box">
+        <button class="back-btn" onclick="resetLogin()">清空</button>
+        <div class="tab-switch">
+            <span class="tab-item tab-active" id="regTab" onclick="switchLoginTab('reg')">新用户注册</span>
+            <span class="tab-item text-gray-400" id="logTab" onclick="switchLoginTab('login')">已有账号登录</span>
+        </div>
+
+        <!-- 注册表单 -->
+        <div id="regForm">
+            <input type="text" id="username" placeholder="设置自定义用户名" class="w-full p-3 rounded bg-[#0a0e17] border border-gray-600 mb-4 text-white">
+            <input type="text" id="phone" placeholder="输入手机号码" maxlength="11" class="w-full p-3 rounded bg-[#0a0e17] border border-gray-600 mb-4 text-white">
+            <input type="password" id="pwd" placeholder="设置登录密码" class="w-full p-3 rounded bg-[#0a0e17] border border-gray-600 mb-4 text-white">
+            
+            <p class="text-gray-400 text-sm mt-2">上传自定义头像</p>
+            <input type="file" id="avatarUp" accept="image/*" class="my-2">
+            <img id="showAvatar" class="avatar-preview hidden">
+
+            <button onclick="registerNew()" class="w-full bg-red-500 text-white font-bold py-3 rounded-lg mt-4 text-lg">立即注册</button>
+        </div>
+
+        <!-- 登录表单 -->
+        <div id="loginForm" class="hidden">
+            <input type="text" id="logUser" placeholder="输入注册用户名" class="w-full p-3 rounded bg-[#0a0e17] border border-gray-600 mb-4 text-white">
+            <input type="password" id="logPwd" placeholder="输入登录密码" class="w-full p-3 rounded bg-[#0a0e17] border border-gray-600 mb-4 text-white">
+            <button onclick="existLogin()" class="w-full bg-red-500 text-white font-bold py-3 rounded-lg mt-4 text-lg">账号登录</button>
+        </div>
+    </div>
+</div>
+
+<!-- 主界面（无返回按钮） -->
+<div id="mainPage" class="main-page">
+    <div class="main-card">
+        <img id="mainAvt" class="avatar-preview mx-auto">
+        <h1 class="text-red-500 text-3xl font-bold my-3">欢迎进入管控系统</h1>
+        <h2 class="text-xl mb-8 text-white">当前登录用户：<span id="showName" class="text-yellow-400"></span></h2>
+
+        <button class="func-btn btn-attack" onclick="openAttackModal()">⚔️ 攻击</button>
+        <button class="func-btn btn-defend" onclick="openDefendModal()">🛡️ 防守</button>
+        <button class="func-btn btn-test" onclick="openFanFanModal()">❤️ 帆帆</button>
+        <button class="func-btn btn-test" onclick="alert('顶级服务 功能测试中，暂未开放！')">💎 顶级服务</button>
+    </div>
+</div>
+
+<!-- 帆帆爱心专属弹窗 -->
+<div id="fanFanModal" class="modal">
+    <div class="modal-content">
+        <button class="back-btn" onclick="closeAllModal()">返回</button>
+        <div class="heart"></div>
+        <p class="text-2xl text-pink-400 font-bold">帆帆天天开心</p>
+    </div>
+</div>
+
+<!-- 卡密验证弹窗 带返回 -->
+<div id="keyModal" class="modal">
+    <div class="modal-content">
+        <button class="back-btn" onclick="closeAllModal()">返回</button>
+        <h3 class="text-red-500 text-xl font-bold mb-4">高级管理员身份验证</h3>
+        <input type="password" id="keyInput" placeholder="输入专属卡密(你的登录密码)" class="w-full p-3 rounded bg-[#0a0e17] border border-gray-600 mb-4 text-white">
+        <button onclick="checkKey()" class="bg-red-500 px-6 py-2 rounded font-bold">验证通过</button>
+    </div>
+</div>
+
+<!-- 攻击核心地图弹窗 带返回 + 乱窜反弹粒子 -->
+<div id="attackCoreModal" class="modal">
+    <div class="modal-content">
+        <button class="back-btn" onclick="closeAllModal()">返回</button>
+        <h3 class="text-red-500 text-xl">验证成功！正在启动攻击模块</h3>
+        <p class="my-2 text-green-400">人脸识别安全校验中</p>
+        <div class="face-scan">
+            <div class="scan-line"></div>
+        </div>
+        <p class="mb-3">选择目标攻击服务器地区</p>
+        <select id="countrySel" class="w-full p-2 rounded bg-[#0a0e17] text-white mb-4">
+            <option>美国 白宫服务器</option>
+            <option>英国 骨干服务器</option>
+            <option>日本 黄片服务器</option>
+            <option>德国 加密服务器</option>
+            <option>韩国 游戏服务器</option>
+        </select>
+        <div class="map-box" id="worldMap"></div>
+        <p class="mt-3 text-yellow-400" id="attackTip">点击生成混沌流动攻击数据流</p>
+        <button onclick="startRandomDot()" class="bg-red-600 px-5 py-2 rounded mt-3 font-bold">开启全域粒子扰动</button>
+    </div>
+</div>
+
+<!-- 防守检测弹窗 带返回 -->
+<div id="defendModal" class="modal">
+    <div class="modal-content">
+        <button class="back-btn" onclick="closeAllModal()">返回</button>
+        <h3 class="text-green-400 text-xl font-bold mb-3">全网服务器安全巡检</h3>
+        <div class="progress-bar">
+            <div class="progress-inner" id="defPro"></div>
+        </div>
+        <p id="defRes">正在随机扫描漏洞...</p>
+        <div id="againDefBox" class="hidden mt-4">
+            <button onclick="reDefend()" class="bg-green-500 px-5 py-2 rounded font-bold">一键强力防守加固</button>
+            <div class="progress-bar mt-3">
+                <div class="progress-inner" id="rePro"></div>
+            </div>
+            <p id="reTip"></p>
+        </div>
+    </div>
+</div>
+
+<script>
+//本地用户数据库 永久保存
+const USER_SAVE_KEY = "attack_system_user_list";
+let userList = JSON.parse(localStorage.getItem(USER_SAVE_KEY)) || [];
+let nowLoginUser = null;
+
+let dotArr = [];
+let animateTimer = null;
+
+//切换 注册/登录 标签
+function switchLoginTab(type){
+    const regT = document.getElementById("regTab");
+    const logT = document.getElementById("logTab");
+    const regF = document.getElementById("regFo
